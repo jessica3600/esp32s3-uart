@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ESP32-S3 串口工作台</title>
+  <link rel="stylesheet" href="/xterm.css"><link rel="stylesheet" href="/style.css">
+  <script defer src="/xterm.js"></script><script defer src="/app.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="logo">S3</span><div><h1>串口工作台</h1><p>ESP32-S3 · USB / Wi-Fi UART Bridge</p></div></div><div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-label">等待连接</span><button id="reconnect" class="quiet">重新连接</button></div></header>
+<main>
+  <div id="workspace">
+    <section class="metrics" aria-label="串口统计">
+      <article><span>目标 → 接收</span><strong id="rx-rate">0 B/s</strong><small id="rx-total">累计 0 B</small></article>
+      <article><span>发送 → 目标</span><strong id="tx-rate">0 B/s</strong><small id="tx-total">累计 0 B</small></article>
+      <article><span>设备历史缓存</span><strong id="cache-size">—</strong><small id="cache-note">等待设备状态</small></article>
+      <article><span>数据错误 / 溢出</span><strong id="error-count">0</strong><small id="error-note">等待设备状态</small></article>
+    </section>
+    <div class="work-grid">
+      <aside>
+        <section class="card"><h2>线路与配置</h2><dl><dt>串口参数</dt><dd id="baud-value">1500000 · 8N1</dd><dt>接收 RX</dt><dd>GPIO17 ← 目标 TX</dd><dt>发送 TX</dt><dd>GPIO18 → 目标 RX</dd><dt>接地</dt><dd>GND ↔ GND</dd><dt>USB 会话</dt><dd id="usb-state">—</dd><dt>输入控制</dt><dd id="owner-state">默认 USB</dd><dt>在线时长</dt><dd id="uptime">—</dd></dl></section>
+        <section class="card"><h2>输入控制</h2><label class="switch"><input id="input-enabled" type="checkbox"><span>启用网页终端输入</span></label><p class="hint">USB 双向透传始终保留。网页输入默认关闭；启用后请避免两端同时输入，以免内容交错。当前网页离线 10 秒后关闭网页输入。</p><label for="baud-input">目标波特率</label><input id="baud-input" type="number" min="1200" max="3000000" value="1500000"><button id="set-baud" class="quiet wide">应用波特率</button></section>
+        <section class="card led-guide"><h2>板载 LED</h2><p><i class="swatch cyan"></i> 网络就绪 / 波形采集</p><p><i class="swatch green"></i> USB / 网页在线 · 呼吸</p><p><i class="swatch purple"></i> 接收活动 · 保持 300 ms</p><p><i class="swatch amber"></i> 发送活动 · 保持 300 ms</p><p><i class="swatch red"></i> 数据错误 · 闪烁</p><p class="hint">同时收发时交替显示紫色与琥珀色。</p></section>
+      </aside>
+      <div class="content">
+        <section class="card terminal-card">
+          <div class="panel-heading"><nav class="tabs" aria-label="显示模式"><button data-tab="terminal" class="selected">终端</button><button data-tab="hex">HEX</button><button data-tab="wave">数字波形</button></nav><span id="read-mode" class="pill">只读</span></div>
+          <div class="toolbar"><button id="pause">暂停显示</button><button id="tail">从现在开始</button><button id="history">读取设备历史</button><button id="clear">清空显示</button><button id="download">下载原始日志</button><button id="metadata">下载时间记录</button></div>
+          <div id="terminal-panel" class="display-panel"><div id="terminal" aria-label="串口终端"></div></div>
+          <div id="hex-panel" class="display-panel" hidden><pre id="hex-output" aria-label="十六进制字节">等待串口数据…</pre></div>
+          <div id="wave-panel" class="display-panel" hidden>
+            <div class="wave-toolbar"><label>观察线路 <select id="wave-pin"><option value="17">RX · GPIO17</option><option value="18">TX · GPIO18</option></select></label><button id="capture" class="primary">采集一次</button><label>缩放 <select id="wave-zoom"><option value="1">完整窗口</option><option value="4">4×</option><option value="16">16×</option></select></label><button id="wave-download">下载采样</button></div>
+            <p id="wave-status" class="hint">按需采集现有线路，不发送测试数据。没有串口活动时可能只看到空闲电平。</p>
+            <svg id="wave-svg" viewBox="0 0 960 230" role="img" aria-label="串口数字电平波形"></svg><input id="wave-offset" aria-label="波形窗口位置" type="range" min="0" max="1000" value="0">
+            <p class="hint">RMT DMA 数字脉冲采集：高速时刻度 25 ns，低速时 1 μs；单次最多 256 个符号，空闲阈值随波特率调整，等待活动最多 250 ms。RX / TX 分别采集，不能据此测电压或观察模拟边沿。</p>
+          </div>
+          <footer class="terminal-footer"><span id="stream-status">等待串口数据</span><span id="local-log">本页日志 0 B / 8 MiB</span></footer>
+        </section>
+        <section class="card chart-card"><div class="panel-heading"><h2>收发速率</h2><span><i class="swatch purple"></i> RX <i class="swatch amber"></i> TX · B/s</span></div><canvas id="rates" aria-label="最近 60 秒收发速率"></canvas></section>
+      </div>
+    </div>
+    <p class="footnote">数据保存在 ESP32 的 RAM 和当前浏览器页面；设备重启会清空历史。时间记录标注浏览器收到数据的时刻。输入命令只在你主动启用输入并操作终端时发送。</p>
+  </div>
+  <div id="notice" role="status" hidden></div>
+</main>
+</body></html>

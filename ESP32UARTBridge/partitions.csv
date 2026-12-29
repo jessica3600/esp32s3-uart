@@ -1,0 +1,6 @@
+# Web terminal needs a 2 MiB application slot. Back up 0x0..0x21FFFF before upgrading v1.
+# No OTA slot or filesystem partition.
+# Name, Type, SubType, Offset, Size, Flags
+nvs, data, nvs, 0x9000, 0x5000,
+app0, app, factory, 0x10000, 0x200000,
+coredump, data, coredump, 0x210000, 0x10000,
